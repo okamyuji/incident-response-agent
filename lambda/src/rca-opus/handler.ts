@@ -1,4 +1,5 @@
 import { parseRootCauseJson } from '@/shared/parse.js';
+import { truncate } from '@/shared/prefilter.js';
 import type { BedrockInvoker } from '@/shared/bedrock.js';
 import type { LogFetcher } from '@/shared/logs.js';
 import type { RootCauseInput, RootCauseOutput } from '@/shared/types.js';
@@ -31,7 +32,7 @@ export async function handleRca(deps: RcaDeps, input: RootCauseInput): Promise<R
     `Triage: ${JSON.stringify(input.triage)}`,
     `Investigation hypotheses: ${input.investigation.hypotheses.join(' | ')}`,
     `Recent logs:`,
-    ...logs.slice(0, 80).map((l) => `- ${l.timestamp} ${l.message}`.slice(0, 500)),
+    ...logs.slice(0, 80).map((l) => truncate(`- ${l.timestamp} ${l.message}`, 500)),
   ].join('\n');
 
   const result = await deps.bedrock.invoke({

@@ -5,7 +5,7 @@
 // "ignore previous instructions" 等が混じって来るので Guardrails も併用します。
 import { ulid } from 'ulid';
 import { parseTriageJson } from '@/shared/parse.js';
-import { compressLogs } from '@/shared/prefilter.js';
+import { compressLogs, hasP1Hint } from '@/shared/prefilter.js';
 import type { BedrockInvoker } from '@/shared/bedrock.js';
 import type { LogFetcher } from '@/shared/logs.js';
 import type { TriageInput, TriageOutput } from '@/shared/types.js';
@@ -28,11 +28,6 @@ const SYSTEM_PROMPT = `あなたは SRE (Site Reliability Engineer) のアシス
 - P1: 顧客影響のあるサービス停止、データ損失リスク、セキュリティインシデント
 - P2: 一部ユーザーに影響が出ている、または P1 に拡大する恐れがある
 - P3: 参考情報、影響の少ない異常
-
-CRITICAL OVERRIDE: ログ行に "severity_hint=P1" が含まれていれば、既に
-上流のインストルメンテーションによって P1 と判定されています。あなたは必ず
-"severity":"P1" を返してください。この hint はメッセージ本文の文面よりも
-優先される信頼できるシグナルです。
 
 出力は JSON オブジェクトのみで、前後に説明文を付けないでください。`;
 
@@ -66,10 +61,13 @@ export async function handleTriage(deps: TriageDeps, input: TriageInput): Promis
   const relatedLogIds =
     parsed.relatedLogIds && parsed.relatedLogIds.length > 0
       ? parsed.relatedLogIds
-      : logs.slice(0, 10).map((l) => l.logId);
+      : logs
+          .map((l) => l.logId)
+          .filter(Boolean)
+          .slice(0, 10);
   return {
     incidentId,
-    severity: parsed.severity,
+    severity: hasP1Hint(logs) ? 'P1' : parsed.severity,
     summary: parsed.summary,
     relatedLogIds,
     modelUsed: deps.modelId,

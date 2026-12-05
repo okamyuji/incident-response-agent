@@ -71,6 +71,9 @@ export class RealBedrockInvoker implements BedrockInvoker {
       request as unknown as ConstructorParameters<typeof ConverseCommand>[0],
     );
     const response = await this.client.send(command);
+    if (response.stopReason === 'max_tokens' || response.stopReason === 'guardrail_intervened') {
+      throw new Error(`Bedrock stopped with ${response.stopReason} (${params.modelId})`);
+    }
     const text =
       response.output?.message?.content?.map((c) => ('text' in c ? c.text : '')).join('') ?? '';
     const usage = (response.usage ?? {}) as {

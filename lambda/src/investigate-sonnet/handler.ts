@@ -1,4 +1,5 @@
 import { parseInvestigationJson } from '@/shared/parse.js';
+import { truncate } from '@/shared/prefilter.js';
 import type { BedrockInvoker } from '@/shared/bedrock.js';
 import type { LogFetcher } from '@/shared/logs.js';
 import type { InvestigationInput, InvestigationOutput } from '@/shared/types.js';
@@ -34,7 +35,7 @@ export async function handleInvestigate(
     `Triage severity: ${input.triage.severity}`,
     `Related log IDs: ${input.triage.relatedLogIds.join(', ')}`,
     `Recent logs (most recent first):`,
-    ...logs.slice(0, 50).map((l) => `- ${l.timestamp} ${l.message}`.slice(0, 500)),
+    ...logs.slice(0, 50).map((l) => truncate(`- ${l.timestamp} ${l.message}`, 500)),
   ].join('\n');
 
   const result = await deps.bedrock.invoke({
