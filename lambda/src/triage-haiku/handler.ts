@@ -58,9 +58,10 @@ export async function handleTriage(deps: TriageDeps, input: TriageInput): Promis
   });
 
   const parsed = parseTriageJson(result.text);
+  const modelIds = (parsed.relatedLogIds ?? []).filter(Boolean);
   const relatedLogIds =
-    parsed.relatedLogIds && parsed.relatedLogIds.length > 0
-      ? parsed.relatedLogIds
+    modelIds.length > 0
+      ? modelIds
       : logs
           .map((l) => l.logId)
           .filter(Boolean)

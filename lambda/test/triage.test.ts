@@ -92,6 +92,20 @@ describe('handleTriage', () => {
     expect(out.relatedLogIds).toEqual([]);
   });
 
+  it('drops empty ids the model returns and falls back to fetched ids', async () => {
+    const deps = makeDeps({
+      text: '{"severity":"P3","summary":"minor","relatedLogIds":["",""]}',
+      logs: [{ logId: 'l1', timestamp: 't', message: 'm1' }],
+    });
+    const out = await handleTriage(deps, {
+      alarmName: 'a',
+      alarmReason: 'r',
+      logGroupName: '/ecs/x',
+      triggeredAt: 't',
+    });
+    expect(out.relatedLogIds).toEqual(['l1']);
+  });
+
   it('propagates parse error when Bedrock returns invalid JSON', async () => {
     const deps = makeDeps({ text: 'not json at all' });
     await expect(

@@ -18,18 +18,24 @@ function bedrockReturning(stopReason: string): RealBedrockInvoker {
 const params = { modelId: 'm', systemPrompt: 's', userPrompt: 'u' };
 
 describe('RealBedrockInvoker', () => {
-  it.each(['max_tokens', 'guardrail_intervened'])(
-    'throws when Bedrock stops with %s',
+  it.each([
+    'max_tokens',
+    'model_context_window_exceeded',
+    'guardrail_intervened',
+    'content_filtered',
+    'malformed_model_output',
+  ])('throws when Bedrock stops with %s', async (reason) => {
+    await expect(bedrockReturning(reason).invoke(params)).rejects.toThrow(reason);
+  });
+
+  it.each(['end_turn', 'stop_sequence'])(
+    'returns the text when Bedrock stops with %s',
     async (reason) => {
-      await expect(bedrockReturning(reason).invoke(params)).rejects.toThrow(reason);
+      const out = await bedrockReturning(reason).invoke(params);
+      expect(out.text).toBe('{"severity":"P3"');
+      expect(out.tokensOutput).toBe(2);
     },
   );
-
-  it('returns the text when Bedrock ends the turn', async () => {
-    const out = await bedrockReturning('end_turn').invoke(params);
-    expect(out.text).toBe('{"severity":"P3"');
-    expect(out.tokensOutput).toBe(2);
-  });
 });
 
 function fetcher(start: unknown, ...polls: unknown[]): CloudWatchLogFetcher {
