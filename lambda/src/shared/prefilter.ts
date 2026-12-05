@@ -27,9 +27,10 @@ interface PinoLog {
   msg?: unknown;
   stack?: unknown;
   pii_flag?: unknown;
+  severity_hint?: unknown;
 }
 
-function truncate(s: string, max: number): string {
+export function truncate(s: string, max: number): string {
   return s.length <= max ? s : `${s.slice(0, max)}...`;
 }
 
@@ -71,6 +72,11 @@ function compressOne(sample: LogSample): string {
   }
 
   return `[${sample.logId}] ${parts.join(' ')}`;
+}
+
+// 上流が P1 と確定したログは、モデルの判定に任せない。
+export function hasP1Hint(logs: LogSample[]): boolean {
+  return logs.some((l) => parseJson(l.message)?.severity_hint === 'P1');
 }
 
 export function compressLogs(logs: LogSample[]): string {

@@ -65,6 +65,47 @@ describe('handleTriage', () => {
     expect(out.relatedLogIds).toEqual(['l1', 'l2']);
   });
 
+  it('returns P1 when a log carries severity_hint P1, whatever the model says', async () => {
+    const deps = makeDeps({
+      logs: [{ logId: 'l1', timestamp: 't', message: '{"severity_hint":"P1","msg":"outage"}' }],
+    });
+    const out = await handleTriage(deps, {
+      alarmName: 'a',
+      alarmReason: 'r',
+      logGroupName: '/ecs/x',
+      triggeredAt: 't',
+    });
+    expect(out.severity).toBe('P1');
+  });
+
+  it('keeps log entries without an id out of relatedLogIds', async () => {
+    const deps = makeDeps({
+      text: '{"severity":"P3","summary":"minor"}',
+      logs: [{ logId: '', timestamp: '', message: 'ログを取得できませんでした' }],
+    });
+    const out = await handleTriage(deps, {
+      alarmName: 'a',
+      alarmReason: 'r',
+      logGroupName: '/ecs/x',
+      triggeredAt: 't',
+    });
+    expect(out.relatedLogIds).toEqual([]);
+  });
+
+  it('drops empty ids the model returns and falls back to fetched ids', async () => {
+    const deps = makeDeps({
+      text: '{"severity":"P3","summary":"minor","relatedLogIds":["",""]}',
+      logs: [{ logId: 'l1', timestamp: 't', message: 'm1' }],
+    });
+    const out = await handleTriage(deps, {
+      alarmName: 'a',
+      alarmReason: 'r',
+      logGroupName: '/ecs/x',
+      triggeredAt: 't',
+    });
+    expect(out.relatedLogIds).toEqual(['l1']);
+  });
+
   it('propagates parse error when Bedrock returns invalid JSON', async () => {
     const deps = makeDeps({ text: 'not json at all' });
     await expect(

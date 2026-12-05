@@ -71,6 +71,10 @@ export class RealBedrockInvoker implements BedrockInvoker {
       request as unknown as ConstructorParameters<typeof ConverseCommand>[0],
     );
     const response = await this.client.send(command);
+    // ツールを渡していないので、これ以外の停止理由は本文が欠けているか差し替えられている
+    if (response.stopReason !== 'end_turn' && response.stopReason !== 'stop_sequence') {
+      throw new Error(`Bedrock stopped with ${response.stopReason} (${params.modelId})`);
+    }
     const text =
       response.output?.message?.content?.map((c) => ('text' in c ? c.text : '')).join('') ?? '';
     const usage = (response.usage ?? {}) as {
